@@ -152,7 +152,15 @@ The instance deletes itself at 17:00 UTC (19:00 Paris). Override with `SHUTDOWN_
 Once Metabase answers (about 3 minutes), create the admin account in its UI without adding a database, then:
 
 ```bash
-python3 scripts/metabase/connect_db.py http://<instance-dns>   # connects Neon (.env.prod), creates the cohort account
+python3 scripts/metabase/connect_db.py http://<instance-dns>   # connects Neon read-only, creates the cohort account
+```
+
+The script reads `METABASE_DATABASE_URL` from `.env.prod`: the Neon URL of the `metabase_lecture` role, which can only read the five tables of the exercises. It never uses the owner `DATABASE_URL`. If the role is gone, recreate it as the owner:
+
+```sql
+CREATE ROLE metabase_lecture LOGIN PASSWORD '<generated>' CONNECTION LIMIT 20;
+GRANT USAGE ON SCHEMA public TO metabase_lecture;
+GRANT SELECT ON restaurants, categories, restaurant_categories, reviews, users TO metabase_lecture;
 ```
 
 Keep the Sample Database: the last exercise uses it. After the session, disable the CloudFront distribution `EQQY1TB1OOV3P` and delete the `vulgatech-metabase` security group.

@@ -39,11 +39,22 @@ def neon_details():
     }
 
 
+def login(base):
+    while True:
+        email = input("Email admin Metabase [hugo.borsoni@theodo.com] : ").strip() or "hugo.borsoni@theodo.com"
+        password = getpass.getpass("Mot de passe admin (sert aussi au compte cohorte) : ")
+        try:
+            return call(base, "POST", "/api/session", {"username": email, "password": password})["id"], password
+        except urllib.error.HTTPError as err:
+            if err.code not in (400, 401):
+                raise
+            print("Email ou mot de passe refusé par Metabase, réessaie (Ctrl-C pour quitter).\n")
+
+
 def main(base):
     base = base.rstrip("/")
-    email = input("Email admin Metabase [hugo.borsoni@theodo.com] : ").strip() or "hugo.borsoni@theodo.com"
-    password = getpass.getpass("Mot de passe admin (sert aussi au compte cohorte) : ")
-    session = call(base, "POST", "/api/session", {"username": email, "password": password})["id"]
+    session, password = login(base)
+    print("Connecté à Metabase")
 
     databases = call(base, "GET", "/api/database", session=session)["data"]
     if not any(db["name"] == DB_NAME for db in databases):
@@ -62,4 +73,9 @@ def main(base):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    try:
+        main(sys.argv[1])
+    except urllib.error.HTTPError as err:
+        sys.exit(f"Metabase a répondu {err.code} sur {err.url} : {err.read().decode()[:500]}")
+    except (KeyboardInterrupt, EOFError):
+        sys.exit("\nAbandon")
